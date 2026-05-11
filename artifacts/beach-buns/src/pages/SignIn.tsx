@@ -232,7 +232,7 @@ export default function SignIn() {
 
           {/* Demo hint */}
           <p className="text-center text-xs text-amber-700 opacity-60 mt-1">
-            Demo: any username · any password
+            Demo accounts: admin / admin123 &nbsp;·&nbsp; manager / manager123 &nbsp;·&nbsp; employee / employee123
           </p>
         </form>
       </div>

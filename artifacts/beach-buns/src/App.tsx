@@ -5,10 +5,11 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import SignIn from "@/pages/SignIn";
 import Dashboard from "@/pages/Dashboard";
 import NotFound from "@/pages/not-found";
+import type { ComponentType } from "react";
 
 const queryClient = new QueryClient();
 
-function ProtectedRoute({ component: Component }: { component: () => JSX.Element }) {
+function ProtectedRoute({ component: Component }: { component: ComponentType }) {
   const { user } = useAuth();
   if (!user) return <Redirect to="/" />;
   return <Component />;

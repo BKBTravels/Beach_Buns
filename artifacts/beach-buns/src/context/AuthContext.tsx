@@ -34,18 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return true;
     }
 
-    if (Object.values(DEMO_USERS).some(e => e.password === password)) {
-      const match = Object.entries(DEMO_USERS).find(
-        ([u, e]) => u === lowerUser && e.password === password
-      );
-      if (match) {
-        setUser({ username, role });
-        return true;
-      }
-    }
-
-    setUser({ username, role });
-    return true;
+    return false;
   }
 
   function signOut() {
