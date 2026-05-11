@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Beach Buns"
+version = "1.0.0"
+id = "artifacts/beach-buns"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19845
+
+[services.development]
+run = "pnpm --filter @workspace/beach-buns run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/beach-buns", "run", "build" ]
+publicDir = "artifacts/beach-buns/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19845"
+BASE_PATH = "/"
