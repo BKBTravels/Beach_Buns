@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Redirect } from "wouter";
 import { useAuth, Role } from "@/context/AuthContext";
 import { BeachBunsLogo } from "@/components/BeachBunsLogo";
 
@@ -11,8 +11,10 @@ export default function SignIn() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const { signIn } = useAuth();
+  const { user, signIn } = useAuth();
   const [, setLocation] = useLocation();
+
+  if (user) return <Redirect to="/dashboard" />;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
