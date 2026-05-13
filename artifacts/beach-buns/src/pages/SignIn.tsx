@@ -1,22 +1,27 @@
 import { useState } from "react";
-import { useLocation, Redirect } from "wouter";
-import { useAuth, Role } from "@/context/AuthContext";
+import { Redirect } from "wouter";
+import { useAuth } from "@/context/AuthContext";
 import { BeachBunsLogo } from "@/components/BeachBunsLogo";
 
-const ROLES: Role[] = ["Admin", "Manager", "Employee"];
-
 export default function SignIn() {
-  const [role, setRole] = useState<Role>("Employee");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const { user, signIn } = useAuth();
-  const [, setLocation] = useLocation();
+  const { user, signIn, loading: authLoading } = useAuth();
+
+  if (authLoading) {
+    return (
+      <div
+        className="min-h-screen w-full flex items-center justify-center"
+        style={{ background: "hsl(38, 60%, 94%)" }}
+      />
+    );
+  }
 
   if (user) return <Redirect to="/dashboard" />;
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     if (!username.trim()) {
@@ -28,15 +33,11 @@ export default function SignIn() {
       return;
     }
     setLoading(true);
-    setTimeout(() => {
-      const ok = signIn(username, password, role);
-      setLoading(false);
-      if (ok) {
-        setLocation("/dashboard");
-      } else {
-        setError("Invalid username or password. Please try again.");
-      }
-    }, 400);
+    const result = await signIn(username, password);
+    setLoading(false);
+    if (!result.ok) {
+      setError(result.error ?? "Invalid username or password. Please try again.");
+    }
   }
 
   return (
@@ -92,39 +93,6 @@ export default function SignIn() {
             <p className="text-sm text-teal-700 mt-1 italic">
               Foods That Remind You of Summer
             </p>
-          </div>
-
-          {/* Role selector */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold uppercase tracking-widest text-amber-800">
-              Access Level
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {ROLES.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRole(r)}
-                  className="rounded-xl py-2.5 text-sm font-semibold transition-all duration-200 border-2 focus:outline-none"
-                  style={
-                    role === r
-                      ? {
-                          background: "hsl(43, 95%, 52%)",
-                          borderColor: "hsl(43, 95%, 42%)",
-                          color: "hsl(25, 40%, 15%)",
-                          boxShadow: "0 2px 8px rgba(245,200,66,0.4)",
-                        }
-                      : {
-                          background: "hsl(38, 35%, 90%)",
-                          borderColor: "hsl(35, 40%, 78%)",
-                          color: "hsl(25, 30%, 40%)",
-                        }
-                  }
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
           </div>
 
           {/* Username */}
@@ -219,23 +187,20 @@ export default function SignIn() {
             onMouseEnter={(e) => {
               if (!loading) {
                 (e.target as HTMLButtonElement).style.background = "hsl(43, 95%, 48%)";
-                (e.target as HTMLButtonElement).style.boxShadow = "0 6px 16px rgba(245,200,66,0.45)";
+                (e.target as HTMLButtonElement).style.boxShadow =
+                  "0 6px 16px rgba(245,200,66,0.45)";
               }
             }}
             onMouseLeave={(e) => {
               if (!loading) {
                 (e.target as HTMLButtonElement).style.background = "hsl(43, 95%, 52%)";
-                (e.target as HTMLButtonElement).style.boxShadow = "0 4px 12px rgba(245,200,66,0.35)";
+                (e.target as HTMLButtonElement).style.boxShadow =
+                  "0 4px 12px rgba(245,200,66,0.35)";
               }
             }}
           >
             {loading ? "Signing In…" : "Sign In"}
           </button>
-
-          {/* Demo hint */}
-          <p className="text-center text-xs text-amber-700 opacity-60 mt-1">
-            Demo accounts: admin / admin123 &nbsp;·&nbsp; manager / manager123 &nbsp;·&nbsp; employee / employee123
-          </p>
         </form>
       </div>
     </div>

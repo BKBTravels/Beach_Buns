@@ -9,6 +9,7 @@ interface DashButton {
   color: string;
   hoverColor: string;
   shadow: string;
+  route?: string;
 }
 
 const BUTTONS: DashButton[] = [
@@ -43,6 +44,15 @@ const BUTTONS: DashButton[] = [
     color: "hsl(200, 65%, 55%)",
     hoverColor: "hsl(200, 65%, 49%)",
     shadow: "rgba(70,160,210,0.35)",
+  },
+  {
+    label: "Manage\nUsers",
+    icon: "👥",
+    roles: ["Admin"],
+    color: "hsl(270, 50%, 65%)",
+    hoverColor: "hsl(270, 50%, 58%)",
+    shadow: "rgba(150,100,210,0.35)",
+    route: "/users",
   },
 ];
 
@@ -170,7 +180,7 @@ export default function Dashboard() {
           }`}
         >
           {visibleButtons.map((btn) => (
-            <DashboardButton key={btn.label} btn={btn} />
+            <DashboardButton key={btn.label} btn={btn} onNavigate={setLocation} />
           ))}
         </div>
       </div>
@@ -178,11 +188,12 @@ export default function Dashboard() {
   );
 }
 
-function DashboardButton({ btn }: { btn: DashButton }) {
+function DashboardButton({ btn, onNavigate }: { btn: DashButton; onNavigate?: (route: string) => void }) {
   const lines = btn.label.split("\n");
 
   return (
     <button
+      onClick={() => btn.route && onNavigate?.(btn.route)}
       className="group flex flex-col items-center justify-center gap-3 rounded-2xl px-6 py-8 font-bold text-white transition-all duration-200 w-full"
       style={{
         background: btn.color,

@@ -6,4 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./createUserRequest";
+export * from "./createUserRequestRole";
+export * from "./errorResponse";
 export * from "./healthStatus";
+export * from "./loginRequest";
+export * from "./loginResponse";
+export * from "./userProfile";
+export * from "./userProfileRole";

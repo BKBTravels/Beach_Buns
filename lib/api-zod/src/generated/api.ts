@@ -14,3 +14,65 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Validates credentials and returns a JWT token
+ * @summary Sign in
+ */
+export const LoginBody = zod.object({
+  username: zod.string(),
+  password: zod.string(),
+});
+
+export const LoginResponse = zod.object({
+  token: zod.string(),
+  user: zod.object({
+    id: zod.number(),
+    username: zod.string(),
+    role: zod.enum(["Admin", "Manager", "Employee"]),
+    createdAt: zod.coerce.date(),
+  }),
+});
+
+/**
+ * Returns the currently authenticated user
+ * @summary Get current user
+ */
+export const GetMeResponse = zod.object({
+  id: zod.number(),
+  username: zod.string(),
+  role: zod.enum(["Admin", "Manager", "Employee"]),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * Returns all users (Admin only)
+ * @summary List all users
+ */
+export const ListUsersResponseItem = zod.object({
+  id: zod.number(),
+  username: zod.string(),
+  role: zod.enum(["Admin", "Manager", "Employee"]),
+  createdAt: zod.coerce.date(),
+});
+export const ListUsersResponse = zod.array(ListUsersResponseItem);
+
+/**
+ * Creates a new user account (Admin only)
+ * @summary Create a user
+ */
+export const createUserBodyPasswordMin = 6;
+
+export const CreateUserBody = zod.object({
+  username: zod.string(),
+  password: zod.string().min(createUserBodyPasswordMin),
+  role: zod.enum(["Admin", "Manager", "Employee"]),
+});
+
+/**
+ * Deletes a user account (Admin only)
+ * @summary Delete a user
+ */
+export const DeleteUserParams = zod.object({
+  id: zod.coerce.number(),
+});

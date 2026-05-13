@@ -1,48 +1,102 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  ReactNode,
+} from "react";
 
 export type Role = "Admin" | "Manager" | "Employee";
 
 export interface User {
+  id: number;
   username: string;
   role: Role;
 }
 
 interface AuthContextType {
   user: User | null;
-  signIn: (username: string, password: string, role: Role) => boolean;
+  token: string | null;
+  loading: boolean;
+  signIn: (username: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   signOut: () => void;
 }
 
-const DEMO_USERS: Record<string, { password: string; roles: Role[] }> = {
-  admin: { password: "admin123", roles: ["Admin", "Manager", "Employee"] },
-  manager: { password: "manager123", roles: ["Manager", "Employee"] },
-  employee: { password: "employee123", roles: ["Employee"] },
-  demo: { password: "demo", roles: ["Admin", "Manager", "Employee"] },
-};
+const TOKEN_KEY = "bb_auth_token";
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+async function apiFetch(path: string, options?: RequestInit) {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  return fetch(`${base}${path}`, options);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
+  const [loading, setLoading] = useState(true);
 
-  function signIn(username: string, password: string, role: Role): boolean {
-    const lowerUser = username.toLowerCase().trim();
-    const entry = DEMO_USERS[lowerUser];
+  const clearAuth = useCallback(() => {
+    setUser(null);
+    setToken(null);
+    localStorage.removeItem(TOKEN_KEY);
+  }, []);
 
-    if (entry && entry.password === password && entry.roles.includes(role)) {
-      setUser({ username, role });
-      return true;
+  useEffect(() => {
+    const storedToken = localStorage.getItem(TOKEN_KEY);
+    if (!storedToken) {
+      setLoading(false);
+      return;
     }
 
-    return false;
+    apiFetch("/api/auth/me", {
+      headers: { Authorization: `Bearer ${storedToken}` },
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Unauthorized");
+        return res.json() as Promise<User>;
+      })
+      .then((u) => {
+        setUser(u);
+        setToken(storedToken);
+      })
+      .catch(() => {
+        clearAuth();
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [clearAuth]);
+
+  async function signIn(
+    username: string,
+    password: string,
+  ): Promise<{ ok: boolean; error?: string }> {
+    const res = await apiFetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      return { ok: false, error: data.error ?? "Invalid username or password." };
+    }
+
+    const data = (await res.json()) as { token: string; user: User };
+    localStorage.setItem(TOKEN_KEY, data.token);
+    setToken(data.token);
+    setUser(data.user);
+    return { ok: true };
   }
 
   function signOut() {
-    setUser(null);
+    clearAuth();
   }
 
   return (
-    <AuthContext.Provider value={{ user, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, token, loading, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );

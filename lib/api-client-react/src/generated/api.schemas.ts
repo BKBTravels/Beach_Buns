@@ -8,3 +8,49 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export type UserProfileRole =
+  (typeof UserProfileRole)[keyof typeof UserProfileRole];
+
+export const UserProfileRole = {
+  Admin: "Admin",
+  Manager: "Manager",
+  Employee: "Employee",
+} as const;
+
+export interface UserProfile {
+  id: number;
+  username: string;
+  role: UserProfileRole;
+  createdAt: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  user: UserProfile;
+}
+
+export type CreateUserRequestRole =
+  (typeof CreateUserRequestRole)[keyof typeof CreateUserRequestRole];
+
+export const CreateUserRequestRole = {
+  Admin: "Admin",
+  Manager: "Manager",
+  Employee: "Employee",
+} as const;
+
+export interface CreateUserRequest {
+  username: string;
+  /** @minLength 6 */
+  password: string;
+  role: CreateUserRequestRole;
+}
+
+export interface ErrorResponse {
+  error: string;
+}
