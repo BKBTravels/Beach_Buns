@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth, Role } from "@/context/AuthContext";
 import { BeachBunsLogo } from "@/components/BeachBunsLogo";
@@ -57,8 +58,9 @@ const BUTTONS: DashButton[] = [
 ];
 
 export default function Dashboard() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, updateMe } = useAuth();
   const [, setLocation] = useLocation();
+  const [showProfile, setShowProfile] = useState(false);
 
   function handleSignOut() {
     signOut();
@@ -102,12 +104,16 @@ export default function Dashboard() {
           borderBottom: "2px solid hsl(43, 85%, 44%)",
         }}
       >
-        {/* Left: greeting + role */}
+        {/* Left: greeting + role + profile button */}
         <div className="flex items-center gap-3">
           <div>
-            <p className="text-amber-900 font-bold text-base leading-tight">
+            <button
+              onClick={() => setShowProfile(true)}
+              className="text-amber-900 font-bold text-base leading-tight hover:underline text-left"
+              title="Edit my profile"
+            >
               Hello, {user.username}
-            </p>
+            </button>
             <span
               className="inline-block text-xs font-semibold px-2 py-0.5 rounded-full mt-0.5"
               style={{
@@ -184,6 +190,15 @@ export default function Dashboard() {
           ))}
         </div>
       </div>
+
+      {/* My Profile modal */}
+      {showProfile && (
+        <MyProfileModal
+          username={user.username}
+          updateMe={updateMe}
+          onClose={() => setShowProfile(false)}
+        />
+      )}
     </div>
   );
 }
@@ -222,5 +237,231 @@ function DashboardButton({ btn, onNavigate }: { btn: DashButton; onNavigate?: (r
         ))}
       </div>
     </button>
+  );
+}
+
+interface MyProfileModalProps {
+  username: string;
+  updateMe: (
+    currentPassword: string,
+    updates: { username?: string; password?: string }
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onClose: () => void;
+}
+
+function MyProfileModal({ username, updateMe, onClose }: MyProfileModalProps) {
+  const [newUsername, setNewUsername] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+
+    const trimmedUsername = newUsername.trim();
+    const hasUsernameChange = trimmedUsername.length > 0;
+    const hasPasswordChange = newPassword.length > 0;
+
+    if (!hasUsernameChange && !hasPasswordChange) {
+      setError("Enter a new username, a new password, or both.");
+      return;
+    }
+
+    if (hasPasswordChange) {
+      if (newPassword.length < 8) {
+        setError("New password must be at least 8 characters.");
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        setError("New passwords do not match.");
+        return;
+      }
+    }
+
+    if (!currentPassword) {
+      setError("Current password is required.");
+      return;
+    }
+
+    const updates: { username?: string; password?: string } = {};
+    if (hasUsernameChange) updates.username = trimmedUsername;
+    if (hasPasswordChange) updates.password = newPassword;
+
+    setSaving(true);
+    const result = await updateMe(currentPassword, updates);
+    setSaving(false);
+
+    if (!result.ok) {
+      setError(result.error ?? "Failed to save changes.");
+      return;
+    }
+
+    setSuccess("Profile updated successfully.");
+    setNewUsername("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setCurrentPassword("");
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ background: "rgba(30,20,10,0.45)" }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className="w-full max-w-sm rounded-2xl shadow-2xl flex flex-col"
+        style={{
+          background: "hsl(38,60%,97%)",
+          border: "2px solid hsl(43,85%,70%)",
+        }}
+      >
+        {/* Modal header */}
+        <div
+          className="flex items-center justify-between px-5 py-4 rounded-t-2xl"
+          style={{
+            background: "hsl(43,95%,52%)",
+            borderBottom: "2px solid hsl(43,85%,44%)",
+          }}
+        >
+          <div>
+            <h2 className="text-amber-900 font-bold text-lg leading-tight">My Profile</h2>
+            <p className="text-amber-800 text-xs">Signed in as <strong>{username}</strong></p>
+          </div>
+          <button
+            onClick={onClose}
+            className="text-amber-900 hover:text-amber-700 text-xl font-bold leading-none"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSave} className="flex flex-col gap-4 px-5 py-5">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-semibold text-amber-900 uppercase tracking-wide">
+              New Username <span className="font-normal text-amber-700">(optional)</span>
+            </label>
+            <input
+              type="text"
+              value={newUsername}
+              onChange={(e) => setNewUsername(e.target.value)}
+              placeholder={username}
+              autoComplete="username"
+              className="rounded-lg px-3 py-2 text-sm border outline-none focus:ring-2"
+              style={{
+                background: "hsl(38,55%,97%)",
+                border: "1.5px solid hsl(43,70%,60%)",
+                color: "hsl(25,40%,15%)",
+              }}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-semibold text-amber-900 uppercase tracking-wide">
+              New Password <span className="font-normal text-amber-700">(optional)</span>
+            </label>
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Min 8 characters"
+              autoComplete="new-password"
+              className="rounded-lg px-3 py-2 text-sm border outline-none focus:ring-2"
+              style={{
+                background: "hsl(38,55%,97%)",
+                border: "1.5px solid hsl(43,70%,60%)",
+                color: "hsl(25,40%,15%)",
+              }}
+            />
+          </div>
+
+          {newPassword.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-semibold text-amber-900 uppercase tracking-wide">
+                Confirm New Password
+              </label>
+              <input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter new password"
+                autoComplete="new-password"
+                className="rounded-lg px-3 py-2 text-sm border outline-none focus:ring-2"
+                style={{
+                  background: "hsl(38,55%,97%)",
+                  border: "1.5px solid hsl(43,70%,60%)",
+                  color: "hsl(25,40%,15%)",
+                }}
+              />
+            </div>
+          )}
+
+          <div
+            className="flex flex-col gap-1 pt-1 border-t"
+            style={{ borderColor: "hsl(43,70%,75%)" }}
+          >
+            <label className="text-xs font-semibold text-amber-900 uppercase tracking-wide">
+              Current Password <span className="text-red-600">*</span>
+            </label>
+            <input
+              type="password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              placeholder="Required to save changes"
+              autoComplete="current-password"
+              className="rounded-lg px-3 py-2 text-sm border outline-none focus:ring-2"
+              style={{
+                background: "hsl(38,55%,97%)",
+                border: "1.5px solid hsl(43,70%,60%)",
+                color: "hsl(25,40%,15%)",
+              }}
+            />
+          </div>
+
+          {error && (
+            <p className="text-red-600 text-sm font-medium text-center">{error}</p>
+          )}
+          {success && (
+            <p className="text-teal-700 text-sm font-medium text-center">{success}</p>
+          )}
+
+          <div className="flex gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors"
+              style={{
+                background: "hsl(38,30%,90%)",
+                color: "hsl(25,40%,20%)",
+                border: "1.5px solid hsl(43,50%,70%)",
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex-1 rounded-lg px-4 py-2 text-sm font-bold transition-colors"
+              style={{
+                background: saving ? "hsl(43,50%,65%)" : "hsl(43,95%,52%)",
+                color: "hsl(25,40%,12%)",
+                border: "1.5px solid hsl(43,85%,44%)",
+              }}
+            >
+              {saving ? "Saving…" : "Save Changes"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }

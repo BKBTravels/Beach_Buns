@@ -21,6 +21,10 @@ interface AuthContextType {
   loading: boolean;
   signIn: (username: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   signOut: () => void;
+  updateMe: (
+    currentPassword: string,
+    updates: { username?: string; password?: string }
+  ) => Promise<{ ok: boolean; error?: string }>;
 }
 
 const TOKEN_KEY = "bb_auth_token";
@@ -91,12 +95,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }
 
+  async function updateMe(
+    currentPassword: string,
+    updates: { username?: string; password?: string },
+  ): Promise<{ ok: boolean; error?: string }> {
+    const storedToken = localStorage.getItem(TOKEN_KEY);
+    const res = await apiFetch("/api/auth/me", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${storedToken}`,
+      },
+      body: JSON.stringify({ currentPassword, ...updates }),
+    });
+
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      return { ok: false, error: data.error ?? "Failed to update profile." };
+    }
+
+    const data = (await res.json()) as { token: string; user: User };
+    localStorage.setItem(TOKEN_KEY, data.token);
+    setToken(data.token);
+    setUser(data.user);
+    return { ok: true };
+  }
+
   function signOut() {
     clearAuth();
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, token, loading, signIn, signOut, updateMe }}>
       {children}
     </AuthContext.Provider>
   );

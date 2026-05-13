@@ -76,6 +76,44 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateMe
+      tags: [auth]
+      summary: Update own profile
+      description: Allows the authenticated user to change their username and/or password. Requires current password for verification. Returns a fresh JWT token.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMeRequest"
+      responses:
+        "200":
+          description: Profile updated, new token issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not authenticated or wrong current password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Username already taken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /users:
     get:
@@ -296,6 +334,23 @@ components:
           type: string
           minLength: 8
       minProperties: 1
+
+    UpdateMeRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          description: The user's current password (required for any change)
+        username:
+          type: string
+          minLength: 3
+          description: New username (optional)
+        password:
+          type: string
+          minLength: 8
+          description: New password (optional)
+      required:
+        - currentPassword
 
     ErrorResponse:
       type: object
